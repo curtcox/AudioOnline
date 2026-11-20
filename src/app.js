@@ -1,6 +1,6 @@
 import {mountClientAi,aiCallback} from './ai-client.js';
 if(aiCallback()) await new Promise(()=>{});
-import {LocalDrafts,RenderScheduler,HashBinPanel,compactShell,createShell,mountMobileTabs,createShareDialog,createQrDialog} from '../vendor/fragment-kit-v0.4.3/src/index.js';
+import {LocalDrafts,RenderScheduler,HashBinPanel,compactShell,createShell,mountMobileTabs,createShareDialog,createQrDialog,openLibrary,createLibraryPanel} from '../vendor/fragment-kit-v0.5.0/src/index.js';
 import {config,type,urlState,HashBinDocuments,HashBinStore,LZString,fromDocument} from './fragment-config.mjs';
 Object.assign(globalThis,{HashBinDocuments,LZString});
 /* Browser glue. The renderer, documents and exports stay independent of the UI. */
@@ -14,7 +14,7 @@ compactShell({header:shell.header,toolbar:document.querySelector(".toolbar"),sta
   for(const id of ['hashbin-save','hashbin-load','hashbin-cid','hashbin-status','hashbin-dialog','qr-dialog','share-url','shorten','share-status'])$(id).remove();
   $('extra-tools').querySelector('a').remove();$('qr-open').textContent='QR';document.querySelector('.toolbar').append($('share'),$('qr-open'));
   for(const control of document.querySelectorAll('.toolbar > label, .toolbar > #files-open'))shell.drawer.body.append(control);
-  let navigationRevision=0,qrSave=false,runSuppressed=false;
+  let navigationRevision=0,qrSave=false,runSuppressed=false,libraryPanel=null;
   const STORAGE_KEY = 'audioonline:document';
   const editor = ace.edit('editor');
   globalThis.editor = editor;
@@ -118,7 +118,7 @@ compactShell({header:shell.header,toolbar:document.querySelector(".toolbar"),sta
   function persist(edit = false) { drafts.attempt(snapshot(), edit === true); }
   function changed() {
     if (applying) return;
-    revision++; client.cancel(); navigationRevision++;urlState.cancel();hashbin.cancelLoad(); saved = null; persist(true);
+    revision++; client.cancel(); navigationRevision++;urlState.cancel();hashbin.cancelLoad();libraryPanel?.cancelLoad(); saved = null; persist(true);
     setError(''); $('cancel').hidden = true; $('status').textContent = 'Waiting for edits…';
     urlState.write(snapshot(),{run:!runSuppressed&&!aiHold});
     if(!aiHold)scheduler.schedule({ detect: true });
@@ -140,10 +140,15 @@ compactShell({header:shell.header,toolbar:document.querySelector(".toolbar"),sta
   }
   const store=new HashBinStore({legacyStorage:local});
   const hashbin=new HashBinPanel({store,urlState,container:$('extra-tools'),getSnapshot:()=>type.normalize(snapshot()),getFingerprint:fingerprint,
-    onLoad(doc,cid){navigationRevision++;apply(doc,{run:!runSuppressed&&!aiHold});const link=cid?urlState.link(location.href,cid):links().href;saved=cid?{fingerprint:fingerprint(),link}:null;history.replaceState(null,'',link);},
+    async onLoad(doc,cid){navigationRevision++;apply(doc,{run:!runSuppressed&&!aiHold});const link=cid?urlState.link(location.href,cid):links().href;saved=cid?{fingerprint:fingerprint(),link}:null;history.replaceState(null,'',link);
+      await libraryPanel?.opened(doc,cid?{kind:'cid',source:cid}:{record:false});},
+    onDetached:result=>{void libraryPanel?.published(result);},
     onSaved(cid,value,link){urlState.cancel();saved={fingerprint:value,link};history.replaceState(null,'',link);if(qrSave){qrSave=false;hashbin.dialog.close();qr.open(link);}}
   });
   hashbin.dialog.addEventListener('close',()=>{qrSave=false;});
+  const library=await openLibrary({config,type}).catch(error=>{$('status').textContent=error.message;return null;});
+  if(library)libraryPanel=createLibraryPanel({library,store,urlState,getSnapshot:()=>type.normalize(snapshot()),getFingerprint:fingerprint,container:document.querySelector('.toolbar'),drafts,
+    onLoad:doc=>{navigationRevision++;hashbin.cancelLoad();apply(doc,{run:false});history.replaceState(null,'',links().href);$('status').textContent='Library revision loaded — press Render.';}});
   const openSave=()=>hashbin.openSave();
   const share=createShareDialog({urlState,getSnapshot:()=>type.normalize(snapshot()),onSave:openSave});
   const qr=createQrDialog({config,urlState,onLoad:async outcome=>{
@@ -241,28 +246,29 @@ compactShell({header:shell.header,toolbar:document.querySelector(".toolbar"),sta
   $('editor-pane').addEventListener('dragover', event => { if (event.dataTransfer.types.includes('Files')) event.preventDefault(); }, true);
   $('editor-pane').addEventListener('drop', event => { if (event.dataTransfer.files.length) { event.preventDefault(); event.stopPropagation(); upload(event.dataTransfer.files); } }, true);
   document.querySelectorAll('[data-close]').forEach(button => button.onclick = () => $(button.dataset.close).close());
-  drafts.mount($('extra-tools'), doc => { navigationRevision++;hashbin.cancelLoad(); apply(doc, { run: false }); history.replaceState(null,'',links().href); $('status').textContent = 'Saved work restored — press Render.'; });
+  drafts.mount($('extra-tools'), doc => { navigationRevision++;hashbin.cancelLoad();libraryPanel?.cancelLoad(); apply(doc, { run: false }); history.replaceState(null,'',links().href); $('status').textContent = 'Saved work restored — press Render.'; void libraryPanel?.opened(doc,{record:false}); });
   window.addEventListener('pagehide', persist);
   window.addEventListener('offline-before-reload',()=>{persist();urlState.cancel();history.replaceState(null,'',currentLink());});
   async function loadUrl({initial=false}={}) {
     aiUI?.cancel();aiHold=false;
-    const own=++navigationRevision;urlState.cancel();hashbin.cancelLoad();scheduler.cancel();client.cancel();revision++;saved=null;
+    const own=++navigationRevision;urlState.cancel();hashbin.cancelLoad();libraryPanel?.cancelLoad();scheduler.cancel();client.cancel();revision++;saved=null;
     try{
       if(initial)store.retireLegacyTokens().catch(()=>{});
       const parsed=urlState.parse(location.href);runSuppressed=parsed.run===false;setError('');
       if(parsed.kind==='publish'){
-        const published=await store.published(location.hash);if(own!==navigationRevision)return;
-        if(published.snapshot)apply(published.snapshot,{run:!runSuppressed&&!aiHold});
-        if(published.cid)saved={fingerprint:fingerprint(),link:urlState.link(location.href,published.cid)};
-        history.replaceState(null,'',saved?.link??links().href);hashbin.status.textContent=published.error||'Saved to HashBin.';
-      }else if(parsed.kind==='source')apply(parsed.doc,{run:!runSuppressed&&!aiHold});
+        // Edits made while the return was verified win over it. Detached
+        // library/revision callbacks restore the snapshot and report onDetached.
+        const published=await hashbin.published(location.hash);
+        if(published&&!published.kind&&!published.error)hashbin.status.textContent='Saved to HashBin.';
+      }else if(parsed.kind==='source'){apply(parsed.doc,{run:!runSuppressed&&!aiHold});void libraryPanel?.opened(parsed.doc,{kind:'link'});}
       else if(parsed.kind==='cid'){
         await hashbin.load(parsed.cid);
         if(hashbin.status.textContent!=='Loaded from HashBin.')setError(hashbin.status.textContent);
       }else{
         const sample=parsed.kind==='example'?AudioExamples.catalog.find(item=>item.id===parsed.id):null;
         if(parsed.kind==='example'&&!sample)throw Error('Unknown example. Choose a sample from the gallery.');
-        apply(sample?{src:sample.source,type:sample.type||'python',files:sample.files||{}}:{src:AudioExamples.defaultSource},{run:!runSuppressed&&!aiHold});
+        const doc=sample?{src:sample.source,type:sample.type||'python',files:sample.files||{}}:{src:AudioExamples.defaultSource};
+        apply(doc,{run:!runSuppressed&&!aiHold});void libraryPanel?.opened(doc,{record:false});
         if(sample)history.replaceState(null,'',links().href);
       }
       if(runSuppressed)$('status').textContent='Ready — press Render.';
@@ -272,6 +278,6 @@ compactShell({header:shell.header,toolbar:document.querySelector(".toolbar"),sta
   let lastNavigation=location.href;const navigate=event=>{if(event.type==='hashchange'&&event.newURL!==location.href)return;if(location.href===lastNavigation)return;lastNavigation=location.href;void loadUrl();};
   window.addEventListener('hashchange',navigate);window.addEventListener('popstate',navigate);
   globalThis.AudioOnline={editor,client,snapshot,render,selectTab:tab=>tabs.select(tab==='code'?0:1)};
-  aiUI=await mountClientAi({config,type,urlState,getSnapshot:()=>type.normalize(snapshot()),getFingerprint:fingerprint,container:shell.drawer.body,toolbar:document.querySelector('.toolbar'),status:message=>$('status').textContent=message,onApply:doc=>{aiHold=true;apply(doc,{run:false,fromAi:true});persist(true);$('status').textContent='Change accepted — press Render.';}});
+  aiUI=await mountClientAi({config,type,urlState,getSnapshot:()=>type.normalize(snapshot()),getFingerprint:fingerprint,container:shell.drawer.body,toolbar:document.querySelector('.toolbar'),status:message=>$('status').textContent=message,onApply:doc=>{aiHold=true;apply(doc,{run:false,fromAi:true});persist(true);$('status').textContent='Change accepted — press Render.';void libraryPanel?.opened(doc,{record:false});}});
   await loadUrl({initial:true});
 })();
