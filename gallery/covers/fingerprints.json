@@ -1,10 +1,10 @@
 {
   "dependencies": {
     "src/examples.js": "6d2d26ec59e1bd9986c1125f7381ad8a61ebdd48e602bd96762a6f81c9224944",
-    "src/fragment-config.mjs": "acbd892c013a416db8db46b0d555553e786be61b4f081e93117b6e2c6464c591",
+    "src/fragment-config.mjs": "93a9e364b38b9272df2214d1b4b4435b4588db9366aa7605bd1148ff809ad712",
     "fragment-kit.config.json": "d7bad48d1e5acab4c7d1405394cef75afd526c9904ad7d70adecfccc0e5e79ca",
-    "gallery/previews/manifest.json": "4e38c391287d010fcb528260a1991e6573478910bba041c09b4bddda8839f030",
-    "scripts/render-gallery.mjs": "04ad0ed2ae8b7ba0ce83e1f7a0cacf4600385cd58c769e5b117869f8e4127870",
+    "gallery/previews/manifest.json": "ff63ff9f1035370202fde94c78c74853811c6db7f04cde0477ef45aced0763ee",
+    "scripts/render-gallery.mjs": "b9b388519f8a7153215558261bd5e31a5f1cad10c1949a6a15a9ed6da73ef715",
     "gallery/previews/hello.png": "98ebd86b1b9f82048d12cf021581cbe25c9f3260faf4ac33552b7ac06d1d174c",
     "gallery/previews/narrated-intro.png": "537bf70ca90d8e530e65ef69b39d6fc910e1cd580b121405e9d34ad661fa737b",
     "gallery/previews/podcast-ducking.png": "d06b12c3b47c51bf75eca359278dd0ef82dd0637135e57209ce0d9477ad8f397",
