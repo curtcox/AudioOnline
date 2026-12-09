@@ -1,6 +1,6 @@
 import {mountClientAi,aiCallback} from './ai-client.js';
 if(aiCallback()) await new Promise(()=>{});
-import {LocalDrafts,RenderScheduler,HashBinPanel,compactShell,createShell,mountMobileTabs,createShareDialog,createQrDialog,openLibrary,createLibraryPanel} from '../vendor/fragment-kit-v0.7.0/src/index.js';
+import {LocalDrafts,RenderScheduler,HashBinPanel,compactShell,createShell,mountMobileTabs,createShareDialog,createQrDialog,openLibrary,createLibraryPanel} from '../vendor/fragment-kit-v0.8.1/src/index.js';
 import {config,type,urlState,HashBinDocuments,HashBinStore,LZString,fromDocument} from './fragment-config.mjs';
 Object.assign(globalThis,{HashBinDocuments,LZString});
 /* Browser glue. The renderer, documents and exports stay independent of the UI. */
