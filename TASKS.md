@@ -21,8 +21,10 @@ From docs/step1-report.md §9 and the build notes in §11–§12.
 - [x] Step 3: notations (ABC, ZzFX, sfxr, pattern), Pico, effects, tracks, stems, neural voices on demand ^notations done:2026-10-30
 - [x] Step 4: gallery and covers ^gallery done:2026-10-30
 - [x] Step 5: hashbin.org registry entry, staging and the canonical origin ^hashbin done:2026-11-05
-- [ ] Decide whether to add any engine the report deferred: music21 or Csound on demand, FLAC as a lossless fallback ^deferred-engines needs:decide who:curt
+- [x] Decide whether to add any engine the report deferred: music21 or Csound on demand, FLAC as a lossless fallback ^deferred-engines needs:decide who:curt done:2026-12-16
   docs/step1-report.md §3.
+  Owner 2026-12-16 (asked in session): add FLAC only; skip music21 and Csound. Work: ^flac-export
+- [ ] Export FLAC as a lossless format, loaded only when used ^flac-export needs:js
 
 ## Ecosystem principles
 
