@@ -2,7 +2,7 @@
 (() => {
 const AudioSandbox = {
   FILES: ['audio-core.js', 'audio-files.js', 'wav.js', 'sample-cid.js', 'samples.js', 'dmath.js', 'instruments.js', 'mini-notation.js', 'notation.js', 'voice.js', 'neural-manifest.js', 'g2p.js', 'neural-voice.js', 'effects.js', 'audio-renderer.js', 'audio-python.js', 'audio-worker.js'],
-  factory({ loadSDK = () => import('../vendor/fragment-kit-v0.12.0/vendor/hashbin-sdk-v0.4.0.mjs?execution'),
+  factory({ loadSDK = () => import('../vendor/fragment-kit-v0.12.1/vendor/hashbin-sdk-v0.4.0.mjs?execution'),
     base = new URL('src/', location.href).href,
     pyodide = globalThis.AudioCore.PYODIDE_URL,
     voiceAssets = null,
@@ -24,7 +24,7 @@ self.addEventListener('message',audioBootstrapHold);
 try{
  // The SDK imports a single fetched module. Load the kit's CID module and what it imports in order, binding
  // each relative import to a local Blob; the pinned files themselves remain untouched.
- const kit=${JSON.stringify(new URL('../vendor/fragment-kit-v0.12.0/src/core/',base).href)},blobs={},helpers={};
+ const kit=${JSON.stringify(new URL('../vendor/fragment-kit-v0.12.1/src/core/',base).href)},blobs={},helpers={};
  try{
   for(const name of ['limits.js','bytes.js','cid.js']){
    const response=await fetch(kit+name);if(!response.ok)throw Error('Could not load the sample CID helpers.');
