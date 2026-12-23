@@ -2,7 +2,7 @@
 (() => {
 const AudioSandbox = {
   FILES: ['audio-core.js', 'audio-files.js', 'wav.js', 'sample-cid.js', 'samples.js', 'dmath.js', 'instruments.js', 'mini-notation.js', 'notation.js', 'voice.js', 'neural-manifest.js', 'g2p.js', 'neural-voice.js', 'effects.js', 'audio-renderer.js', 'audio-python.js', 'audio-worker.js'],
-  factory({ loadSDK = () => import('../vendor/fragment-kit-v0.8.1/vendor/hashbin-sdk-v0.4.0.mjs?execution'),
+  factory({ loadSDK = () => import('../vendor/fragment-kit-v0.12.0/vendor/hashbin-sdk-v0.4.0.mjs?execution'),
     base = new URL('src/', location.href).href,
     pyodide = globalThis.AudioCore.PYODIDE_URL,
     voiceAssets = null,
@@ -22,16 +22,18 @@ const audioBootstrapQueue=[];
 const audioBootstrapHold=event=>{audioBootstrapQueue.push(event.data);event.stopImmediatePropagation();};
 self.addEventListener('message',audioBootstrapHold);
 try{
- // The SDK imports a single fetched module. Bind the kit CID module's one relative
- // dependency to a local Blob; the pinned files themselves remain untouched.
- const [cidResponse,bytesResponse]=await Promise.all([fetch(${JSON.stringify(new URL('../vendor/fragment-kit-v0.8.1/src/core/cid.js',base).href)}),fetch(${JSON.stringify(new URL('../vendor/fragment-kit-v0.8.1/src/core/bytes.js',base).href)})]);
- if(!cidResponse.ok||!bytesResponse.ok)throw Error('Could not load the sample CID helpers.');
- const bytesModule=URL.createObjectURL(new Blob([await bytesResponse.text()],{type:'text/javascript'}));
- const cidSource=await cidResponse.text();
- if(!cidSource.includes("from './bytes.js'"))throw Error('Unsupported sample CID dependency.');
- const cidModule=URL.createObjectURL(new Blob([cidSource.replace("from './bytes.js'",'from '+JSON.stringify(bytesModule))],{type:'text/javascript'}));
- let cid,bytes;try{[cid,bytes]=await Promise.all([import(cidModule),import(bytesModule)]);}finally{URL.revokeObjectURL(cidModule);URL.revokeObjectURL(bytesModule);}
- globalThis.FragmentKitSampleCid={...cid,decode64:bytes.decode64};
+ // The SDK imports a single fetched module. Load the kit's CID module and what it imports in order, binding
+ // each relative import to a local Blob; the pinned files themselves remain untouched.
+ const kit=${JSON.stringify(new URL('../vendor/fragment-kit-v0.12.0/src/core/',base).href)},blobs={},helpers={};
+ try{
+  for(const name of ['limits.js','bytes.js','cid.js']){
+   const response=await fetch(kit+name);if(!response.ok)throw Error('Could not load the sample CID helpers.');
+   const text=(await response.text()).replace(/from '\\.\\/([\\w-]+\\.js)'/g,(all,file)=>{if(!blobs[file])throw Error('Unsupported sample CID dependency.');return 'from '+JSON.stringify(blobs[file]);});
+   blobs[name]=URL.createObjectURL(new Blob([text],{type:'text/javascript'}));
+   Object.assign(helpers,await import(blobs[name]));
+  }
+ }finally{for(const url of Object.values(blobs))URL.revokeObjectURL(url);}
+ globalThis.FragmentKitSampleCid=helpers;
  ${parts.join('\n;\n')}
  delete globalThis.FragmentKitSampleCid;
  self.removeEventListener('message',audioBootstrapHold);

@@ -13,16 +13,18 @@ class AudioFiles {
     return btoa(binary);
   }
   static decodedSize(base64) { return Math.floor(base64.length * 3 / 4) - (base64.endsWith('==') ? 2 : base64.endsWith('=') ? 1 : 0); }
+  /** A refusal the reader can act on, not a defect to report: its message may name their file. */
+  static #refused(message) { return Object.assign(new Error(message), { expected: true }); }
   static validate(files, source = '') {
-    if (!files || typeof files !== 'object' || Array.isArray(files)) throw new Error('Audio files must be a name-to-base64 object.');
+    if (!files || typeof files !== 'object' || Array.isArray(files)) throw AudioFiles.#refused('Audio files must be a name-to-base64 object.');
     let total = this.bytes(source);
     for (const [name, data] of Object.entries(files)) {
-      if (!this.validName(name)) throw new Error(`Invalid filename: ${name}. Use 1–64 letters, digits, dots, underscores or hyphens, ending in .wav; no '..'.`);
-      if (typeof data !== 'string' || !/^[A-Za-z0-9+/]*={0,2}$/.test(data) || data.length % 4) throw new Error(`${name}: file data must be base64.`);
-      if (this.decodedSize(data) > this.MAX_FILE) throw new Error(`${name} exceeds the 2 MiB file limit.`);
+      if (!this.validName(name)) throw AudioFiles.#refused(`Invalid filename: ${name}. Use 1–64 letters, digits, dots, underscores or hyphens, ending in .wav; no '..'.`);
+      if (typeof data !== 'string' || !/^[A-Za-z0-9+/]*={0,2}$/.test(data) || data.length % 4) throw AudioFiles.#refused(`${name}: file data must be base64.`);
+      if (this.decodedSize(data) > this.MAX_FILE) throw AudioFiles.#refused(`${name} exceeds the 2 MiB file limit.`);
       total += data.length;
     }
-    if (total > this.MAX_TOTAL) throw new Error('Source and files exceed the 5 MiB total limit.');
+    if (total > this.MAX_TOTAL) throw AudioFiles.#refused('Source and files exceed the 5 MiB total limit.');
     return total;
   }
 }

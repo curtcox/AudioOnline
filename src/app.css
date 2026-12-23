@@ -18,3 +18,6 @@ body{height:var(--fk-viewport-height,100dvh);background:var(--fk-surface);color:
 @media(prefers-color-scheme:dark){:root{--accent:#b2a0ff;--fk-accent:#b2a0ff}header,.toolbar,#editor-pane,#preview-pane,.pane-heading,dialog,.draft-recovery{background:var(--fk-surface);color:var(--fk-text)}#preview{background:var(--fk-surface)}button,select,input,textarea{background:var(--fk-surface);color:var(--fk-text)}#error{background:#392121;color:#ffb8ad}.pane-heading .filename,#output,.lane-name{color:var(--fk-text)}}
 
 .fk-compact .phone-bar{width:auto;flex-wrap:wrap}.fk-compact .fk-toolbar{gap:6px}
+/* The header stays one row; its toolbar wraps inside it. src/phone-toolbar.js moves that under the header on a phone. */
+.fk-header.fk-compact{flex-wrap:nowrap!important}.fk-header.fk-compact>.fk-brand{flex:none}.fk-header.fk-compact>.toolbar{flex-basis:0;min-width:0}
+@media(max-width:767px){.fk-header.fk-compact>.fk-brand{flex:0 1 auto}.fk-header.fk-compact>.toolbar{display:none}.toolbar{padding:4px 8px;gap:4px}.toolbar .phone-bar{width:auto;flex:1 1 auto;gap:4px}.toolbar .fk-tabs{padding:0}/* Cancel takes Render's place while a render runs. */.phone-bar:has(#cancel:not([hidden])) #render{display:none}}

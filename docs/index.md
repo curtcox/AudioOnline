@@ -22,6 +22,10 @@ Attach WAV files through Audio files and use Sample("name.wav") in Python. Files
 
 The bundled voice works with the offline app. Neural voices ask before downloading and use a separate verified cache. They are never included in Available offline. Gallery AAC previews stream only when played.
 
+## Report a problem
+
+More, or the button beside an error, reports a problem to the people who run the site, signed in or not. Nothing is sent until you have seen it and choose to send it. Your source, spoken text and audio are left out. See [reporting a problem](problem-reports.md).
+
 ## Offline and hosting
 
 Wait for Available offline before disconnecting. More → Repair offline copy restores damaged files. Update and reload keeps the current document and installs a waiting update.

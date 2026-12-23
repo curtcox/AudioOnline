@@ -1,6 +1,7 @@
 import {mountClientAi,aiCallback} from './ai-client.js';
 if(aiCallback()) await new Promise(()=>{});
-import {LocalDrafts,RenderScheduler,HashBinPanel,compactShell,createShell,mountMobileTabs,createShareDialog,createQrDialog,openLibrary,createLibraryPanel} from '../vendor/fragment-kit-v0.8.1/src/index.js';
+import {LocalDrafts,RenderScheduler,HashBinPanel,compactShell,createShell,mountMobileTabs,createShareDialog,createQrDialog,openLibrary,createLibraryPanel,showFailure,recordStep} from '../vendor/fragment-kit-v0.12.0/src/index.js';
+import {mountPhoneToolbar} from './phone-toolbar.js';
 import {config,type,urlState,HashBinDocuments,HashBinStore,LZString,fromDocument} from './fragment-config.mjs';
 Object.assign(globalThis,{HashBinDocuments,LZString});
 /* Browser glue. The renderer, documents and exports stay independent of the UI. */
@@ -13,6 +14,8 @@ compactShell({header:shell.header,toolbar:document.querySelector(".toolbar"),sta
   shell.header.querySelector('.fk-more').id='more-toggle';$('more').remove();shell.drawer.body.prepend($('extra-tools'));
   for(const id of ['hashbin-save','hashbin-load','hashbin-cid','hashbin-status','hashbin-dialog','qr-dialog','share-url','shorten','share-status'])$(id).remove();
   $('extra-tools').querySelector('a').remove();$('qr-open').textContent='QR';document.querySelector('.toolbar').append($('share'),$('qr-open'));
+  // The status line sits in More; stopping a render has to stay in reach.
+  $('render').after($('cancel'));
   for(const control of document.querySelectorAll('.toolbar > label, .toolbar > #files-open'))shell.drawer.body.append(control);
   let navigationRevision=0,qrSave=false,runSuppressed=false,libraryPanel=null;
   const STORAGE_KEY = 'audioonline:document';
@@ -32,6 +35,8 @@ compactShell({header:shell.header,toolbar:document.querySelector(".toolbar"),sta
   const local = safeStorage('localStorage');
   const drafts = new LocalDrafts({ storage: local, key: STORAGE_KEY, serialize: value => HashBinDocuments.serialize(value), parse: value => HashBinDocuments.parse(value) });
   const setError = message => { $('error').textContent = message; $('error').hidden = !message; $('preview').classList.toggle('stale', !!message); };
+  // For errors that may be a defect; the scene's own errors go through setError and are never reported.
+  const fail = (error, doing) => { setError(error.message); showFailure($('error'), error, { doing }); };
   const voiceAssets = new AudioVoiceAssets();
   // Verified CID samples stay in memory for this page, so re-renders and new workers do not download them again.
   const cidSamples = new Map();
@@ -89,16 +94,18 @@ compactShell({header:shell.header,toolbar:document.querySelector(".toolbar"),sta
       const seconds = next.length / next.sampleRate;
       $('note').textContent = next.length ? '' : 'The scene is silent: add clips with self.add() or self.play().'; $('note').hidden = !!next.length;
       $('status').textContent = `Rendered ${seconds.toFixed(2)} s in ${Math.round(next.ms)} ms`;
+      recordStep('rendered a scene', { type: currentType(), seconds: Number(seconds.toFixed(2)), ms: Math.round(next.ms), files: Object.keys(files).length });
       window.dispatchEvent(new Event('audio-rendered'));
     } catch (error) {
       if (ownRevision !== revision || error.message === 'Cancelled') return;
       $('cancel').hidden = true;
       if (error.scene) {
+        recordStep('the scene had an error', { type: currentType() });
         showScenes(error.scenes || [], settings.scene); showOutput([error.output, error.traceback].filter(Boolean).join('\n'));
         annotate(error.line, error.message);
         setError(error.line ? `Line ${error.line}: ${error.message}` : error.message);
         $('status').textContent = 'Check your scene';
-      } else { setError(error.message); $('status').textContent = 'Rendering stopped'; }
+      } else { fail(error, 'Rendering the scene'); $('status').textContent = 'Rendering stopped'; }
       if (!result) $('empty').textContent = 'Fix the scene to hear it.';
     }
   }
@@ -146,7 +153,7 @@ compactShell({header:shell.header,toolbar:document.querySelector(".toolbar"),sta
     onSaved(cid,value,link){urlState.cancel();saved={fingerprint:value,link};history.replaceState(null,'',link);if(qrSave){qrSave=false;hashbin.dialog.close();qr.open(link);}}
   });
   hashbin.dialog.addEventListener('close',()=>{qrSave=false;});
-  const library=await openLibrary({config,type}).catch(error=>{$('status').textContent=error.message;return null;});
+  const library=await openLibrary({config,type}).catch(error=>{showFailure($('status'),error,{doing:'Opening the library'});return null;});
   if(library)libraryPanel=createLibraryPanel({library,store,urlState,getSnapshot:()=>type.normalize(snapshot()),getFingerprint:fingerprint,container:document.querySelector('.toolbar'),drafts,
     onLoad:doc=>{navigationRevision++;hashbin.cancelLoad();apply(doc,{run:false});history.replaceState(null,'',links().href);$('status').textContent='Library revision loaded — press Render.';}});
   const openSave=()=>hashbin.openSave();
@@ -181,8 +188,9 @@ compactShell({header:shell.header,toolbar:document.querySelector(".toolbar"),sta
   async function download() {
     try {
       const format = $('export-format').value, name = (result?.scene || 'scene').toLowerCase();
+      recordStep('exported', { format });
       if (format === 'source') return AudioExport.download(editor.getValue(), FILES[currentType()][0], 'text/plain;charset=utf-8');
-      if (!result) throw new Error('Render the scene first.');
+      if (!result) return setError('Render the scene first.');
       if (format === 'svg' || format === 'png') {
         const svg = AudioWaveform.svg(result.channels);
         return AudioExport.download(format === 'png' ? await AudioExport.png(svg, 1) : svg, `${name}-waveform.${format}`, 'image/svg+xml');
@@ -204,7 +212,7 @@ compactShell({header:shell.header,toolbar:document.querySelector(".toolbar"),sta
         return AudioExport.download(new Blob([Zip.build(files)], { type: 'application/zip' }), `${name}-stems.zip`);
       }
       AudioExport.download(new Blob([Wav.encode(result.channels, result.sampleRate, format)], { type: 'audio/wav' }), `${name}.wav`);
-    } catch (error) { setError(error.message); }
+    } catch (error) { fail(error, 'Exporting the audio'); }
   }
   $('download').onclick = download;
   // Compressed formats appear only where this browser's WebCodecs can encode them (WAV always works).
@@ -255,6 +263,7 @@ compactShell({header:shell.header,toolbar:document.querySelector(".toolbar"),sta
     try{
       if(initial)store.retireLegacyTokens().catch(()=>{});
       const parsed=urlState.parse(location.href);runSuppressed=parsed.run===false;setError('');
+      recordStep('opened a scene',{from:parsed.kind});
       if(parsed.kind==='publish'){
         // Edits made while the return was verified win over it. Detached
         // library/revision callbacks restore the snapshot and report onDetached.
@@ -263,7 +272,9 @@ compactShell({header:shell.header,toolbar:document.querySelector(".toolbar"),sta
       }else if(parsed.kind==='source'){apply(parsed.doc,{run:!runSuppressed&&!aiHold});void libraryPanel?.opened(parsed.doc,{kind:'link'});}
       else if(parsed.kind==='cid'){
         await hashbin.load(parsed.cid);
-        if(hashbin.status.textContent!=='Loaded from HashBin.')setError(hashbin.status.textContent);
+        // The panel offers the report beside its own message; the first node is the message alone.
+        const message=hashbin.status.firstChild?.textContent??'';
+        if(message!=='Loaded from HashBin.')setError(message);
       }else{
         const sample=parsed.kind==='example'?AudioExamples.catalog.find(item=>item.id===parsed.id):null;
         if(parsed.kind==='example'&&!sample)throw Error('Unknown example. Choose a sample from the gallery.');
@@ -272,12 +283,13 @@ compactShell({header:shell.header,toolbar:document.querySelector(".toolbar"),sta
         if(sample)history.replaceState(null,'',links().href);
       }
       if(runSuppressed)$('status').textContent='Ready — press Render.';
-    }catch(error){if(own===navigationRevision){setError(error.message);$('status').textContent=error.message;}}
+    }catch(error){if(own===navigationRevision){fail(error,'Opening the link');$('status').textContent=error.message;}}
     finally{document.body.dataset.ready='true';}
   }
   let lastNavigation=location.href;const navigate=event=>{if(event.type==='hashchange'&&event.newURL!==location.href)return;if(location.href===lastNavigation)return;lastNavigation=location.href;void loadUrl();};
   window.addEventListener('hashchange',navigate);window.addEventListener('popstate',navigate);
   globalThis.AudioOnline={editor,client,snapshot,render,selectTab:tab=>tabs.select(tab==='code'?0:1)};
   aiUI=await mountClientAi({config,type,urlState,getSnapshot:()=>type.normalize(snapshot()),getFingerprint:fingerprint,container:shell.drawer.body,toolbar:document.querySelector('.toolbar'),status:message=>$('status').textContent=message,onApply:doc=>{aiHold=true;apply(doc,{run:false,fromAi:true});persist(true);$('status').textContent='Change accepted — press Render.';void libraryPanel?.opened(doc,{record:false});}});
+  mountPhoneToolbar({header:shell.header,toolbar:document.querySelector('.toolbar'),menu:shell.drawer.body,keep:'.phone-bar, #ask-open'});
   await loadUrl({initial:true});
 })();
