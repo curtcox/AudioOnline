@@ -1,6 +1,6 @@
 # Audio Online: work
 
-The work list for this repository, in [Tasklines](https://github.com/curtcox/todo/blob/v0.1.0/docs/formats/tasklines.md):
+The work list for this repository, in [Tasklines](https://github.com/curtcox/todo/blob/v0.2.0/docs/formats/tasklines.md):
 the only record of what is done and what is left. [docs/step1-report.md](docs/step1-report.md) holds
 the engine and dependency report, decisions D1–D7 and the build notes;
 [docs/neural-voices-notes.md](docs/neural-voices-notes.md) the voice notes. Agents: see "Work
