@@ -1,0 +1,11 @@
+{
+ "format": "todospace-sync",
+ "version": 1,
+ "organization": "org_01MAR0WE8JT7BSCMB33D6CRAVC",
+ "source": "github.com/curtcox/AudioOnline TASKS.md",
+ "tasks": {
+  "^audit-rest": {"task":"tsk_01MB4ZCQS9XN4PXRHSG9NEGKGP","file":{"status":"open","title":"Audit §5.3, §5.5, §6.2, §6.3, §7.1, §10.1 (disclosure of neural-voice downloads) and §11","body":"","priority":null,"due":null,"start":null,"every":null,"est":null,"needs":[],"tags":[],"after":[]},"there":{"status":"open","title":"Audit §5.3, §5.5, §6.2, §6.3, §7.1, §10.1 (disclosure of neural-voice downloads) and §11","body":"","priority":null,"due":null,"start":null,"every":null,"est":null,"needs":[],"tags":[],"after":[]}},
+  "^csp-config": {"task":"tsk_01MB4ZCQS9XN4PXRHSG9NEGKGN","file":{"status":"open","title":"Generate the CSP in `index.html` and `gallery.html` from `fragment-kit.config.json`, and fetch samples through the configured content base","body":"4fea636b952885f1","priority":null,"due":null,"start":null,"every":null,"est":null,"needs":[],"tags":[],"after":[]},"there":{"status":"open","title":"Generate the CSP in `index.html` and `gallery.html` from `fragment-kit.config.json`, and fetch samples through the configured content base","body":"4fea636b952885f1","priority":null,"due":null,"start":null,"every":null,"est":null,"needs":[],"tags":[],"after":[]}},
+  "^flac-export": {"task":"tsk_01MB4ZCQS9XN4PXRHSG9NEGKGM","file":{"status":"open","title":"Export FLAC as a lossless format, loaded only when used","body":"","priority":null,"due":null,"start":null,"every":null,"est":null,"needs":["js"],"tags":[],"after":[]},"there":{"status":"open","title":"Export FLAC as a lossless format, loaded only when used","body":"","priority":null,"due":null,"start":null,"every":null,"est":null,"needs":["js"],"tags":[],"after":[]}}
+ }
+}
