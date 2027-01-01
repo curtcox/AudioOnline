@@ -32,8 +32,9 @@ From docs/step1-report.md §9 and the build notes in §11–§12.
 One task per declared deviation's plan (AGENTS.md, "Deviations"). When a task is done, remove
 its deviation from AGENTS.md in the same commit.
 
-- [ ] Generate the CSP in `index.html` and `gallery.html` from `fragment-kit.config.json`, and fetch samples through the configured content base ^csp-config
+- [x] Generate the CSP in `index.html` and `gallery.html` from `fragment-kit.config.json`, and fetch samples through the configured content base ^csp-config done:2027-01-01
   §3.2.1. It hard-codes `https://ai.hashbin.page` and the content hosts; `HashBinStore.sample` fetches `https://256t.us/` directly.
+  Done: Done 2026-12-31: scripts/csp.mjs writes both policies from scripts/csp.json and the hosts in fragment-kit.config.json; npm run check refuses a stale page. HashBinStore.sample uses the configured content base.
 - [ ] Audit §5.3, §5.5, §6.2, §6.3, §7.1, §10.1 (disclosure of neural-voice downloads) and §11 ^audit-rest
 
 ## Diagnostics
