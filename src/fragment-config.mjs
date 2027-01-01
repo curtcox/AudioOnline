@@ -31,7 +31,7 @@ export class HashBinStore extends kit.HashBinStore{
   if(length>HashBinDocuments.MAX_SAMPLE_BYTES)throw Error('CID samples are limited to 16 MiB.');
   if(length<=64){const data=kit.decode64(cid.slice(8),64);await kit.verify(cid,data);return data;}
   return kit.HashBinStore.prototype.bounded.call({timers:this.timers,timeout:60000},async own=>{
-   const response=await this.fetchSource('https://256t.us/'+cid,{signal:signal&&AbortSignal.any?AbortSignal.any([signal,own]):own});
+   const response=await this.fetchSource(config.hashbin.contentBase+cid,{signal:signal&&AbortSignal.any?AbortSignal.any([signal,own]):own});
    if(!response.ok)throw Error(response.status===404?'The CID sample was not found on HashBin.':`Loading the CID sample failed (HTTP ${response.status}).`);
    const data=await kit.readResponse(response,Math.min(length,HashBinDocuments.MAX_SAMPLE_BYTES));await kit.verify(cid,data);return data;
   });

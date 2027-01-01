@@ -99,6 +99,9 @@ engine. Do not label an unrun browser as passing.
 The user's current workflow is direct commits on `main` with frequent pushes. Deployment is
 independent of tests. Remote deployments, DNS and HashBin registrations are Curt's; stage them only.
 
+The security policies in `index.html` and `gallery.html` are generated: edit `scripts/csp.json` (or the hosts in
+`fragment-kit.config.json`), then run `node scripts/csp.mjs` before the offline manifest.
+
 ## URL identity and draft recovery
 
 Explicit program, source, example and CID URLs always load their document, independent of browser drafts. Never gate URL loading on a replacement confirmation. The bare homepage opens the default document. Preserve local drafts separately with LocalDrafts and offer Resume saved work. Opening or running a URL must not overwrite saved work; edits retain the previous draft for recovery. Keep stale-load guards and execution isolation.
@@ -165,9 +168,5 @@ it here once approved (PRINCIPLES.md §13).
 From the first audit against the default branch on 2026-12-09. Each entry is backed by evidence in
 this repository; rules not yet checked are listed separately. Remove an entry when it is fixed.
 
-- **§3.2.1** The CSP in `index.html` (and `gallery.html`) hard-codes `https://ai.hashbin.page` and the
-  content hosts, so a fork that configures other hosts in `fragment-kit.config.json` must edit HTML.
-  Plan: generate the CSP from the config.
-  `HashBinStore.sample` also fetches `'https://256t.us/'+cid` directly (`src/fragment-config.mjs`). Task: `^csp-config`.
 
 Not yet audited: §5.3, §5.5, §6.2, §6.3, §7.1, §10.1 (disclosure of neural-voice downloads), §11. Task: `^audit-rest`.
